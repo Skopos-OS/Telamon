@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow, noai, noimageai"><meta name="tdm-reservation" content="1">
+<meta name="copyright" content="© 2026 Prabodha Rajamanthri (Bodi). All rights reserved.">
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>Telamon · Private reading room</title>
+<style>
+html,body{margin:0;height:100%;background:#fafafa;font-family:Georgia,"Times New Roman",serif;color:#111}
+#gate{max-width:26em;margin:0 auto;padding:12vh 1.5em 2em;text-align:center}
+#gate h1{font-weight:normal;letter-spacing:.3em;margin:0 0 .2em}#gate .by{font-style:italic;margin:0 0 2em}
+#gate input{width:100%;box-sizing:border-box;font:inherit;padding:.7em;border:1px solid #111;background:#fff;margin:.4em 0}
+#gate button{width:100%;font:inherit;padding:.7em;border:1px solid #111;background:#111;color:#fafafa;cursor:pointer}
+#msg{min-height:1.4em;margin:.6em 0;color:#a00}.note{font-size:.8em;color:#666;line-height:1.5;margin-top:3em}
+#frame{display:none;position:fixed;inset:0;width:100%;height:100%;border:0;background:#fafafa}
+#loading{display:none;position:fixed;inset:0;align-items:center;justify-content:center;font-style:italic;color:#666}
+</style></head><body>
+<div id="gate"><h1>TELAMON</h1><p class="by">and <em>Make Haste</em>, by Bodi</p>
+<p>This is a private reading room. Enter the password you were given.</p>
+<form id="f"><input id="pw" type="password" autocomplete="current-password" placeholder="Password" required><button>Open</button></form>
+<div id="msg"></div>
+<p class="note">© 2026 Prabodha Rajamanthri (Bodi). All rights reserved. For invited readers only, for personal reading on this site. No copying, downloading, sharing, adaptation, scraping or AI training without written permission. The contents of this site are encrypted. Sharing the password is not permitted.</p></div>
+<div id="loading">Opening…</div>
+<iframe id="frame" title="Book"></iframe>
+<script>
+const META={"salt": "2zrFbznTURmoj2EWUbnSFQ==", "iter": 600000};
+const te=new TextEncoder(),td=new TextDecoder();let KEY=null,MAP=null;const cache={};
+const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function derive(pw){const base=await crypto.subtle.importKey('raw',te.encode(pw),'PBKDF2',false,['deriveKey']);
+ return crypto.subtle.deriveKey({name:'PBKDF2',salt:b64(META.salt),iterations:META.iter,hash:'SHA-256'},base,{name:'AES-GCM',length:256},true,['decrypt']);}
+async function dec(name){const r=await fetch('enc/'+name);if(!r.ok)throw new Error('missing');const b=new Uint8Array(await r.arrayBuffer());
+ return crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},KEY,b.slice(12));}
+const TYPES={jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',css:'text/css',html:'text/html'};
+async function asset(p){if(!cache[p]){cache[p]=(async()=>{const n=MAP[p];if(!n)return'';const d=await dec(n);return URL.createObjectURL(new Blob([d],{type:TYPES[p.split('.').pop()]||''}))})()}return cache[p]}
+function resolve(base,rel){const u=new URL(rel,'https://x/'+base);return decodeURIComponent(u.pathname.slice(1))+(u.hash||'')}
+async function unlock(pw,remember){KEY=await derive(pw);MAP=JSON.parse(td.decode(await dec('m.bin')));
+ if(remember){const raw=await crypto.subtle.exportKey('raw',KEY);sessionStorage.setItem('k',btoa(String.fromCharCode(...new Uint8Array(raw))))}}
+async function restore(){const k=sessionStorage.getItem('k');if(!k)return false;try{KEY=await crypto.subtle.importKey('raw',b64(k),'AES-GCM',false,['decrypt']);MAP=JSON.parse(td.decode(await dec('m.bin')));return true}catch(e){sessionStorage.removeItem('k');return false}}
+const top0=()=>location.href.split('#')[0];
+async function render(){let path=decodeURIComponent(location.hash.replace(/^#\/?/,''))||'index.html';let frag='';
+ if(path.includes('#')){[path,frag]=path.split('#')}if(!MAP[path])path='index.html';
+ document.getElementById('loading').style.display='flex';
+ const html=td.decode(await dec(MAP[path]));const doc=new DOMParser().parseFromString(html,'text/html');
+ for(const l of [...doc.querySelectorAll('link[rel=stylesheet]')]){const p=resolve(path,l.getAttribute('href'));const n=MAP[p];if(n){const s=doc.createElement('style');s.textContent=td.decode(await dec(n));l.replaceWith(s)}}
+ doc.querySelectorAll('img').forEach(i=>{const s=i.getAttribute('src');if(s&&!/^(data|blob|https?):/.test(s)){i.setAttribute('data-v',resolve(path,s));i.removeAttribute('src');i.removeAttribute('loading')}});
+ doc.querySelectorAll('a[href]').forEach(a=>{const h=a.getAttribute('href');if(/^(https?:|mailto:)/.test(h)){a.target='_blank';a.rel='noopener'}else if(h.startsWith('#')){}else{a.href=top0()+'#/'+resolve(path,h);a.target='_top'}});
+ const fr=document.getElementById('frame');document.getElementById('gate').style.display='none';
+ fr.onload=async()=>{document.getElementById('loading').style.display='none';fr.style.display='block';const d=fr.contentDocument;document.title=d.title||'Telamon';
+  if(frag){const t=d.getElementById(frag);if(t)t.scrollIntoView()}
+  d.querySelectorAll('a[href^="#"]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();const t=d.getElementById(a.getAttribute('href').slice(1));if(t)t.scrollIntoView({behavior:'smooth'})}));
+  const imgs=[...d.querySelectorAll('img[data-v]')];let k=0;const go=async()=>{while(k<imgs.length){const im=imgs[k++];im.src=await asset(im.dataset.v)}};await Promise.all([go(),go(),go(),go()])};
+ fr.srcdoc='<!DOCTYPE html>'+doc.documentElement.outerHTML;}
+document.getElementById('f').addEventListener('submit',async e=>{e.preventDefault();const m=document.getElementById('msg');m.textContent='Checking…';m.style.color='#666';
+ try{await unlock(document.getElementById('pw').value,true);m.textContent='';render()}catch(err){KEY=null;m.style.color='#a00';m.textContent='That password is not correct.'}});
+window.addEventListener('hashchange',()=>{if(KEY)render()});
+document.addEventListener('contextmenu',e=>e.preventDefault());
+restore().then(ok=>{if(ok)render()});
+</script></body></html>
