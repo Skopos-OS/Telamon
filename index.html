@@ -21,7 +21,7 @@ html,body{margin:0;height:100%;background:#fafafa;font-family:Georgia,"Times New
 <div id="loading">Opening…</div>
 <iframe id="frame" title="Book"></iframe>
 <script>
-const META={"salt": "2zrFbznTURmoj2EWUbnSFQ==", "iter": 600000};
+const META={"salt": "27e/m5AhscElhe/kSKIOrw==", "iter": 600000};
 const te=new TextEncoder(),td=new TextDecoder();let KEY=null,MAP=null;const cache={};
 const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 async function derive(pw){const base=await crypto.subtle.importKey('raw',te.encode(pw),'PBKDF2',false,['deriveKey']);
