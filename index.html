@@ -15,7 +15,7 @@ html,body{margin:0;height:100%;background:#fafafa;font-family:Georgia,"Times New
 #bm{display:none;position:fixed;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:5;text-align:right}
 #bm button,#cont button{font:inherit;font-size:16px;min-height:44px;padding:.5em 1em;border:1px solid #111;background:#fafafa;color:#111;cursor:pointer}
 #bt{border-radius:22px!important;opacity:.85}#menu{display:none;margin-bottom:8px;border:1px solid #111;background:#fafafa;padding:10px;width:min(17em,calc(100vw - 46px));box-sizing:border-box;text-align:left}
-#menu button{display:block;width:100%;margin-top:8px}#menu p{margin:0;font-size:.9em;line-height:1.4}#menu .main,#cont .main{background:#111;color:#fafafa}
+#menu button{display:block;width:100%;margin-top:8px}#sz{display:flex;gap:8px;align-items:center;margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid #ccc}#sz span{flex:1;font-size:.9em}#sz button{width:auto;min-width:56px;margin:0}#s2{font-size:22px!important}#menu p{margin:0;font-size:.9em;line-height:1.4}#menu .main,#cont .main{background:#111;color:#fafafa}
 #cont{display:none;position:fixed;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:6;border:1px solid #111;background:#fafafa;padding:12px;max-width:30em;margin:0 auto;text-align:center}#cont p{margin:0 0 10px}#cont button{margin:0 4px}
 </style></head><body>
 <div id="gate"><h1>TELAMON</h1><p class="by">and <em>Make Haste</em>, by Bodi</p>
@@ -26,7 +26,7 @@ html,body{margin:0;height:100%;background:#fafafa;font-family:Georgia,"Times New
 <div id="loading">Opening…</div>
 <iframe id="frame" title="Book"></iframe>
 <div id="cont"><p id="ct"></p><button id="cy" class="main">Continue reading</button><button id="cn">Not now</button></div>
-<div id="bm"><div id="menu"><p id="bi" role="status"></p><button id="bs" class="main">Bookmark this spot</button><button id="bg">Go to my bookmark</button></div><button id="bt" aria-expanded="false">Bookmark</button></div>
+<div id="bm"><div id="menu"><div id="sz"><span>Text size</span><button id="s1" aria-label="Smaller text">A−</button><button id="s2" aria-label="Bigger text">A+</button></div><button id="bx" class="main" style="margin:0 0 10px">Switch to big text</button><p id="bi" role="status"></p><button id="bs" class="main">Bookmark this spot</button><button id="bg">Go to my bookmark</button></div><button id="bt" aria-expanded="false">Aa · Bookmark</button></div>
 <script>
 const META={"salt": "hJBgw2uoFziyLZwq0FMZxQ==", "iter": 600000};
 const te=new TextEncoder(),td=new TextDecoder();let KEY=null,MAP=null;const cache={};
@@ -49,10 +49,18 @@ const blocks=d=>[...d.querySelectorAll('p,img,h1,h2,h3')];
 function where(){const w=$('frame').contentWindow,d=$('frame').contentDocument;if(!d||!d.body)return null;const B=blocks(d);
  for(let i=0;i<B.length;i++){const r=B[i].getBoundingClientRect();if(r.height&&r.bottom>8)return{path:CUR,i,f:Math.max(0,Math.min(1,-r.top/r.height)),y:w.scrollY}}return null}
 function moveTo(p){const w=$('frame').contentWindow,b=blocks($('frame').contentDocument)[p.i];if(!b){w.scrollTo(0,p.y||0);return}const r=b.getBoundingClientRect();w.scrollTo(0,w.scrollY+r.top+p.f*r.height)}
+const flows=p=>/^(book|makehaste)\//.test(p);
+function size(){const v=+store.get('tel-size');return v>=14&&v<=36?v:(innerWidth<700?22:19)}
+function applySize(){const d=$('frame').contentDocument;if(!d||!d.body||!flows(CUR))return;let t=d.getElementById('tsz');if(!t){t=d.createElement('style');t.id='tsz';d.head.appendChild(t)}
+ t.textContent='html{-webkit-text-size-adjust:100%;text-size-adjust:100%}body{font-size:'+size()+'px!important;line-height:1.6!important;overflow-wrap:break-word'+(innerWidth<700?';padding-left:18px!important;padding-right:18px!important':'')+'}'}
+function resize(n){const p=where(),v=Math.max(14,Math.min(36,size()+n));store.set('tel-size',v);applySize();if(p)moveTo(p);$('s1').disabled=v<=14;$('s2').disabled=v>=36}
+$('s1').onclick=()=>resize(-2);$('s2').onclick=()=>resize(2);
+$('bx').onclick=()=>{closeMenu();location.hash='#/book/index.html'};
 function savePos(){if(!ready||!nameOf(CUR))return;const p=where();if(p)store.set('tel-pos',p)}
 function jump(p){goTo=p;$('cont').style.display='none';closeMenu();const h='#/'+p.path;if(location.hash===h||(p.path===CUR&&ready)){if(p.path===CUR&&ready){goTo=null;moveTo(p);savePos()}else render()}else location.hash=h}
 function closeMenu(){$('menu').style.display='none';$('bt').setAttribute('aria-expanded','false')}
 function bar(){const b=store.get('tel-mark'),r=nameOf(CUR);$('bm').style.display=(r||b)?'block':'none';$('bs').style.display=r?'block':'none';$('bg').style.display=b?'block':'none';
+ $('sz').style.display=flows(CUR)?'flex':'none';$('bx').style.display=CUR==='pages/index.html'?'block':'none';
  $('bi').textContent=b?'Your bookmark: '+nameOf(b.path)+'.':'No bookmark yet.'}
 $('bt').onclick=()=>{const o=$('menu').style.display!=='block';bar();$('menu').style.display=o?'block':'none';$('bt').setAttribute('aria-expanded',o)};
 $('bs').onclick=()=>{const p=where();const ok=p&&store.set('tel-mark',p);bar();$('bi').textContent=ok?'Saved: '+nameOf(CUR)+'.':'This browser would not save it. Private browsing may be on.';if(ok)setTimeout(closeMenu,1400)};
@@ -70,7 +78,7 @@ async function render(){let path=decodeURIComponent(location.hash.replace(/^#\/?
  doc.querySelectorAll('a[href]').forEach(a=>{const h=a.getAttribute('href');if(/^(https?:|mailto:)/.test(h)){a.target='_blank';a.rel='noopener'}else if(h.startsWith('#')){}else{a.href=top0()+'#/'+resolve(path,h);a.target='_top'}});
  const fr=document.getElementById('frame');document.getElementById('gate').style.display='none';
  fr.onload=async()=>{document.getElementById('loading').style.display='none';fr.style.display='block';const d=fr.contentDocument;document.title=d.title||'Telamon';
-  CUR=path;if(nameOf(path))$('cont').style.display='none';
+  CUR=path;applySize();if(nameOf(path))$('cont').style.display='none';
   if(goTo&&goTo.path===path)moveTo(goTo);else if(frag){const t=d.getElementById(frag);if(t)t.scrollIntoView()}
   goTo=null;ready=true;bar();if(nameOf(path))savePos();
   fr.contentWindow.addEventListener('scroll',()=>{if(!tmr)tmr=setTimeout(()=>{tmr=0;savePos()},400)},{passive:true});d.addEventListener('click',closeMenu);
