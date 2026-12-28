@@ -28,21 +28,18 @@ html,body{margin:0;height:100%;background:#fafafa;font-family:Georgia,"Times New
 <div id="cont"><p id="ct"></p><button id="cy" class="main">Continue reading</button><button id="cn">Not now</button></div>
 <div id="bm"><div id="menu"><div id="sz"><span>Text size</span><button id="s1" aria-label="Smaller text">A−</button><button id="s2" aria-label="Bigger text">A+</button></div><button id="bx" class="main" style="margin:0 0 10px">Switch to big text</button><p id="bi" role="status"></p><button id="bs" class="main">Bookmark this spot</button><button id="bg">Go to my bookmark</button></div><button id="bt" aria-expanded="false">Aa · Bookmark</button></div>
 <script>
-const META={"salt": "hJBgw2uoFziyLZwq0FMZxQ==", "iter": 600000};
+const W={"L": {"salt": "n8bQCFrcsfH/N/WlxCPD1w==", "iter": 600000, "w": "+Mn1s6VAIZmd1NLXj79gJP6DolDqDEJ3I9VOVRrCYgsoxtEl2BtbisNY043m13TAoDy+vgj/dWm5CJnf"}, "N": {"salt": "yhiwZA1fmsQLbHhVg3UZ0Q==", "iter": 3000000, "w": "SnNvkF91yOaDVvdAmd8Fb+AyqO0nDzxAX9G7zmStMAqPd4n1MhcVRSvTFA/171B34GqHKLk9UnAut5Wh"}};
 const te=new TextEncoder(),td=new TextDecoder();let KEY=null,MAP=null;const cache={};
 const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
-async function derive(pw){const base=await crypto.subtle.importKey('raw',te.encode(pw),'PBKDF2',false,['deriveKey']);
- return crypto.subtle.deriveKey({name:'PBKDF2',salt:b64(META.salt),iterations:META.iter,hash:'SHA-256'},base,{name:'AES-GCM',length:256},true,['decrypt']);}
 async function dec(name,img){const r=await fetch('enc/'+name,img?{}:{cache:'no-cache'});if(!r.ok)throw new Error('missing');const b=new Uint8Array(await r.arrayBuffer());
  return crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},KEY,b.slice(12));}
 const TYPES={jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',css:'text/css',html:'text/html'};
 async function asset(p){if(!cache[p]){cache[p]=(async()=>{const n=MAP[p];if(!n)return'';const d=await dec(n,true);return URL.createObjectURL(new Blob([d],{type:TYPES[p.split('.').pop()]||''}))})()}return cache[p]}
 function resolve(base,rel){const u=new URL(rel,'https://x/'+base);return decodeURIComponent(u.pathname.slice(1))+(u.hash||'')}
-const ALT={"salt": "jRR7cw3bDec/wHp/y01rIg==", "iter": 3000000, "w": "aLELwBSUf6piUcsYsMEI2a+xctTmou630d1Xgy3xB1ezZMogWqb+fFInH827Er7uWya/SVsRDGiS4KOm"};
-async function alt(pw){const base=await crypto.subtle.importKey('raw',te.encode(pw),'PBKDF2',false,['deriveKey']);
- const k=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b64(ALT.salt),iterations:ALT.iter,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt']);
- const x=b64(ALT.w),raw=await crypto.subtle.decrypt({name:'AES-GCM',iv:x.slice(0,12)},k,x.slice(12));return crypto.subtle.importKey('raw',raw,'AES-GCM',true,['decrypt'])}
-async function unlock(pw,remember){KEY=/^\s*\d+\s*$/.test(pw)?await alt(pw.trim()):await derive(pw);MAP=JSON.parse(td.decode(await dec('m.bin')));
+async function derive(pw){pw=pw.trim();const M=/^\d+$/.test(pw)?W.N:W.L,base=await crypto.subtle.importKey('raw',te.encode(pw),'PBKDF2',false,['deriveKey']);
+ const k=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b64(M.salt),iterations:M.iter,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt']);
+ const x=b64(M.w);return crypto.subtle.importKey('raw',await crypto.subtle.decrypt({name:'AES-GCM',iv:x.slice(0,12)},k,x.slice(12)),'AES-GCM',true,['decrypt'])}
+async function unlock(pw,remember){KEY=await derive(pw);MAP=JSON.parse(td.decode(await dec('m.bin')));
  if(remember){const raw=await crypto.subtle.exportKey('raw',KEY);sessionStorage.setItem('k',btoa(String.fromCharCode(...new Uint8Array(raw))))}}
 async function restore(){const k=sessionStorage.getItem('k');if(!k)return false;try{KEY=await crypto.subtle.importKey('raw',b64(k),'AES-GCM',false,['decrypt']);MAP=JSON.parse(td.decode(await dec('m.bin')));return true}catch(e){sessionStorage.removeItem('k');return false}}
 const $=i=>document.getElementById(i);let CUR='',goTo=null,ready=false,tmr=0;
