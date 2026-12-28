@@ -43,8 +43,11 @@ async function unlock(pw,remember){KEY=await derive(pw);MAP=JSON.parse(td.decode
 async function restore(){const k=sessionStorage.getItem('k');if(!k)return false;try{KEY=await crypto.subtle.importKey('raw',b64(k),'AES-GCM',false,['decrypt']);MAP=JSON.parse(td.decode(await dec('m.bin')));return true}catch(e){sessionStorage.removeItem('k');return false}}
 const $=i=>document.getElementById(i);let CUR='',goTo=null,ready=false,tmr=0;
 const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
-const NUM={1:'I',2:'II',3:'III',4:'IV',5:'V',6:'VI'};
-function nameOf(p){let m=p.match(/^book\/ch(\d)\.html$/);if(m)return'Telamon, chapter '+NUM[m[1]];if(p==='pages/index.html')return'Telamon, original pages';if(p==='makehaste/index.html')return'Make Haste';if(p==='question/index.html')return'The Impossible Question';return''}
+const NUM={1:'I',2:'II',3:'III',4:'IV',5:'V',6:'VI',7:'VII',8:'VIII',9:'IX',10:'X',11:'XI'};
+(function(){if(store.get('tel-v')===2)return;const B={1: 1, 2: 2, 3: 3, 4: 8, 5: 9, 6: 11},G={3: [[113, 4], [195, 5], [281, 6], [344, 7]], 5: [[141, 10]]};
+ ['tel-pos','tel-mark'].forEach(k=>{const p=store.get(k);if(!p||!p.path)return;const m=p.path.match(/^book\/ch(\d)\.html$/);if(!m)return;const n=+m[1];let c=B[n],i=p.i,mv=c!==n;
+  (G[n]||[]).forEach(x=>{if(p.i>=x[0]){c=x[1];i=p.i-x[0]+1;mv=true}});store.set(k,{path:'book/ch'+c+'.html',i:i,f:p.f||0,y:mv?0:p.y})});store.set('tel-v',2)})();
+function nameOf(p){let m=p.match(/^book\/ch(\d+)\.html$/);if(m)return'Telamon, chapter '+NUM[m[1]];if(p==='pages/index.html')return'Telamon, original pages';if(p==='makehaste/index.html')return'Make Haste';if(p==='question/index.html')return'The Impossible Question';return''}
 const blocks=d=>[...d.querySelectorAll('p,img,h1,h2,h3')];
 function where(){const w=$('frame').contentWindow,d=$('frame').contentDocument;if(!d||!d.body)return null;const B=blocks(d);
  for(let i=0;i<B.length;i++){const r=B[i].getBoundingClientRect();if(r.height&&r.bottom>8)return{path:CUR,i,f:Math.max(0,Math.min(1,-r.top/r.height)),y:w.scrollY}}return null}
