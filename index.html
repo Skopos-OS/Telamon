@@ -48,6 +48,7 @@ const NUM={1:'I',2:'II',3:'III',4:'IV',5:'V',6:'VI',7:'VII',8:'VIII',9:'IX',10:'
 (function(){if(store.get('tel-v')===2)return;const B={1: 1, 2: 2, 3: 3, 4: 8, 5: 9, 6: 11},G={3: [[113, 4], [195, 5], [281, 6], [344, 7]], 5: [[141, 10]]};
  ['tel-pos','tel-mark'].forEach(k=>{const p=store.get(k);if(!p||!p.path)return;const m=p.path.match(/^book\/ch(\d)\.html$/);if(!m)return;const n=+m[1];let c=B[n],i=p.i,mv=c!==n;
   (G[n]||[]).forEach(x=>{if(p.i>=x[0]){c=x[1];i=p.i-x[0]+1;mv=true}});store.set(k,{path:'book/ch'+c+'.html',i:i,f:p.f||0,y:mv?0:p.y})});store.set('tel-v',2)})();
+(function(){if(store.get('mh-v')===2)return;const G=[[1, 28], [12, 19], [55, 20], [242, 18], [243, 19], [258, 21], [306, 22], [310, 23], [385, 24], [388, 26], [566, 27], [677, 29], [699, 30], [701, 31], [713, 32], [721, 33], [1176, 34]];['tel-pos','tel-mark'].forEach(k=>{const p=store.get(k);if(!p||p.path!=='makehaste/index.html')return;let d=0;G.forEach(x=>{if(p.i>=x[0])d=x[1]});p.i+=d;store.set(k,p)});store.set('mh-v',2)})();
 function nameOf(p){let m=p.match(/^book\/ch(\d+)\.html$/);if(m)return'Telamon, chapter '+NUM[m[1]];if(p==='pages/index.html')return'Telamon, original pages';if(p==='makehaste/index.html')return'Make Haste';if(p==='question/index.html')return'The Impossible Question';return''}
 const blocks=d=>[...d.querySelectorAll('p,img,h1,h2,h3')];
 function where(){const w=$('frame').contentWindow,d=$('frame').contentDocument;if(!d||!d.body)return null;const B=blocks(d);
